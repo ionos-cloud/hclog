@@ -140,8 +140,7 @@ impl LogFacade for StdOut {
     #[cfg(not(test))]
     fn log(&self, _lvl: Level, msg: Message) -> Result<()> {
         let mut handle = self.handle.lock();
-        handle.write_all(msg.to_string().as_bytes())?;
-        handle.write_all(b"\n")?;
+        writeln!(handle, "{}", msg)?;
         Ok(())
     }
     #[cfg(test)]
@@ -160,8 +159,7 @@ impl StdErr {
 impl LogFacade for StdErr {
     fn log(&self, _lvl: Level, msg: Message) -> Result<()> {
         let mut handle = self.handle.lock();
-        handle.write_all(msg.to_string().as_bytes())?;
-        handle.write_all(b"\n")?;
+        writeln!(handle, "{}", msg)?;
         Ok(())
     }
 }
@@ -249,8 +247,7 @@ impl LogFacade for File {
         let handle = Arc::clone(&self.handle);
         {
             let mut writer = handle.lock().unwrap();
-            writer.write_all(msg.to_string().as_bytes())?;
-            writer.write_all(b"\n")?;
+            writeln!(writer, "{}", msg)?;
             writer.flush()?;
         }
         Ok(())
