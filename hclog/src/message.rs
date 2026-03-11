@@ -126,17 +126,20 @@ impl<'a> Message<'a> {
     }
 
     /*
-     * ThreadId has no display, to_str or to_u64 method. Since str::parse would
-     * fail if we not strip the ThreadId() part from the debug output we have to
-     * remove this beforehand
-     * Will be obsolete once https://github.com/rust-lang/rust/issues/67939 is
-     * stable and available in our rust version
+     * ThreadId has no stable as_u64() method yet (see rust#67939).
+     * Cache the parsed value per-thread to avoid the format+parse allocation
+     * on every log call.
      */
     fn get_current_thread_id() -> u64 {
-        let tid = format!("{:?}", thread::current().id());
-        let tid = tid.strip_prefix("ThreadId(").unwrap_or(&tid);
-        let tid = tid.strip_suffix(")").unwrap_or(tid);
-        tid.parse::<u64>().unwrap()
+        thread_local! {
+            static TID: u64 = {
+                let tid = format!("{:?}", thread::current().id());
+                let tid = tid.strip_prefix("ThreadId(").unwrap_or(&tid);
+                let tid = tid.strip_suffix(")").unwrap_or(tid);
+                tid.parse::<u64>().unwrap()
+            };
+        }
+        TID.with(|&tid| tid)
     }
 }
 
